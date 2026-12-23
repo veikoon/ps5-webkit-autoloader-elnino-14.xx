@@ -142,6 +142,12 @@ async function main() {
 
   show_success();
   logger.info(`pid = ${result.verdict}`);
+
+  if (auto_load_payload_manager) {
+    await load_script('src/post-jailbreak.js');
+    logger.info('Loading Payload Manager through the local elfldr handoff...');
+    await post_jailbreak_handoff();
+  }
 }
 //#endregion
 
