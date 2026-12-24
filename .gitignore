@@ -3,6 +3,9 @@
 *.bin
 *.o
 
+# ElNino's bundled Payload Manager fallback is part of the cached app.
+!third_party/elnino/payloads/pldmgr_v0.6.6.elf
+
 # Generated installer registry, version and metadata
 include/file_registry.h
 include/file_registry.c
