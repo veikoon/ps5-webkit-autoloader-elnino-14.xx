@@ -58,8 +58,6 @@ function load_script(src) {
       script.remove();
     }
 
-    // These files are individually listed in AppCache. Do not add a cache
-    // buster: offline PS5 launches must request the exact manifest URL.
     script.src = src;
     script.onload = () => {
       cleanup();
@@ -79,11 +77,6 @@ function load_script(src) {
 async function main() {
   await load_script('src/core.js');
   logger.init();
-
-  const auto_load_payload_manager = /(?:\?|&)auto=pldmgr\b/.test(window.location.search);
-  // The auto mode uses the browser HTTP handoff after success. It must not
-  // activate the old native preflight guard in the boot script.
-  window.__ELNINO_LOAD_PAYLOAD_MANAGER = false;
 
   version.init();
 
@@ -143,10 +136,26 @@ async function main() {
   show_success();
   logger.info(`pid = ${result.verdict}`);
 
-  if (auto_load_payload_manager) {
-    await load_script('src/post-jailbreak.js');
-    logger.info('Loading Payload Manager through the local elfldr handoff...');
-    await post_jailbreak_handoff();
+  // Chain is done and elfldr is up on 127.0.0.1:9021. Auto-load the Payload
+  // Manager the same way the working button does: a TOP-LEVEL NAVIGATION to
+  // elfldr's ?uri endpoint (NOT XHR -- a navigation to http://127.0.0.1 is not
+  // mixed-content-blocked, so this works from https/GitHub too). elfldr
+  // downloads + spawns pldmgr itself. We wait a moment so elfldr has bound 9021.
+  try {
+    // NOTE: must be an UNCOMPRESSED host. GitHub Pages (and many CDNs) gzip
+    // this .elf (Content-Encoding: gzip), which elfldr's sceHttp fetch cannot
+    // handle -- it mallocs Content-Length (the COMPRESSED size) and reads gzip
+    // bytes, so the ELF is corrupt/truncated. raw.githubusercontent.com serves
+    // it raw: application/octet-stream, real Content-Length, no gzip, 200 direct
+    // (no redirect). Change the owner/repo/branch here if you fork or rename.
+    const pmUrl = 'https://raw.githubusercontent.com/BreadJS/elnino/main/payloads/pldmgr_v0.6.6.elf';
+    const dest = 'http://127.0.0.1:9021/?uri=' + encodeURIComponent(pmUrl);
+    logger.info('');
+    logger.info('=== Jailbreak complete — loading PS5 Payload Manager v0.6.6 now… ===');
+    logger.info(`via elfldr: ${dest}`);
+    setTimeout(() => { try { window.location.href = dest; } catch (e) {} }, 3000);
+  } catch (e) {
+    logger.error(`pldmgr autoload: ${(e && e.message) || e}`);
   }
 }
 //#endregion

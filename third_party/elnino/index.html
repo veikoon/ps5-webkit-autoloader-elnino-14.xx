@@ -60,13 +60,11 @@
       (function () {
         // Primary: the src/main.js next to this page. On some hosts (e.g. the
         // manuals.playstation.net redirect) that relative load intermittently
-        // fails, so fall back to the local autoloader server copy.
-        const FALLBACK = 'http://127.0.0.1:18181/elnino/src/main.js';
+        // fails, so fall back to the canonical GitHub Pages copy.
+        const FALLBACK = 'https://breadjs.github.io/elnino/src/main.js';
 
         function load(src, onerror) {
           const script = document.createElement('script');
-          // Keep the URL byte-for-byte identical to the AppCache manifest. A
-          // timestamp query can turn an offline cached entry into a cache miss.
           script.src = src;
           script.async = false;
           if (onerror) script.onerror = onerror;
